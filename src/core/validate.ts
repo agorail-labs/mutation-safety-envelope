@@ -110,6 +110,13 @@ export function compareComparableValues(
     }
     case "timestamp": {
       const b = bound as Extract<ComparableValue, { type: "timestamp" }>;
+      // The same form gate the wire timestamps carry (isIsoDateTime):
+      // an offset is required. Bare Date.parse would accept a value
+      // with no offset — reading it as local time — and a date-only
+      // string, neither of which states an instant; a bound or value
+      // in either form is refused here (null → fail closed), exactly
+      // as an unparseable value already was.
+      if (!isIsoDateTime(value.value) || !isIsoDateTime(b.value)) return null;
       const valueMs = Date.parse(value.value);
       const boundMs = Date.parse(b.value);
       if (Number.isNaN(valueMs) || Number.isNaN(boundMs)) return null;
